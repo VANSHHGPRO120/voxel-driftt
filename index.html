@@ -60,7 +60,32 @@ canvas{touch-action:none}
 <div id="overlay"><div id="card" class="glass"><h1>VORLEX <span>CRAFT</span></h1><p class="muted">Explore. Build. Survive. Your world starts here.</p><p class="muted">🌲 Procedural terrain · 🧱 Mine & build · 🌗 Day / night · 💾 Auto-save</p><div class="settingsRow"><label>Game mode <select id="modeSelect"><option value="survival">Survival</option><option value="creative">Creative</option></select></label><label>Texture pack <select id="textureSelect"><option value="classic">Classic</option><option value="vibrant">Vibrant</option><option value="soft">Soft</option><option value="nether">Nether</option></select></label></div><p id="startupError" class="muted" role="status" aria-live="polite" style="display:none;color:#ffb7a8;background:#4b1d1d66;border:1px solid #ff8e8066;border-radius:10px;padding:10px;text-align:left;overflow-wrap:anywhere"></p><div class="row"><button id="play">ENTER WORLD</button><button class="alt" id="new">NEW WORLD</button></div><p class="muted">Desktop: WASD + mouse · Mobile: joystick + touch controls</p><div class="profileRow"><input id="profileName" maxlength="20" placeholder="Player profile name"><button class="alt" id="saveProfile">SAVE PROFILE</button><button class="alt" id="exportSave">EXPORT BACKUP</button><label class="alt importLabel">IMPORT BACKUP<input id="importSave" type="file" accept="application/json" hidden></label></div></div></div>
 <div id="pause"><div class="glass"><h2>World paused</h2><div class="row"><button id="resume">RESUME</button><button class="alt" id="save">SAVE WORLD</button><button class="alt" id="home">MENU</button></div></div></div>
 <div id="inventory"><div class="glass"><h2>Inventory & crafting</h2><p class="muted">Tap an item to equip it in the selected hotbar slot.</p><div class="grid" id="items"></div><div class="craftRecipes"><button class="alt recipe" data-recipe="brick">4 BRICKS (4 STONE)</button><button class="alt recipe" data-recipe="glass">4 GLASS (4 SAND)</button><button class="alt recipe" data-recipe="torch">4 TORCHES (1 COAL + 1 WOOD)</button></div><div class="row"><button id="craft">CRAFT 4 PLANKS (1 LOG)</button><button class="alt" id="closeInv">CLOSE</button></div></div></div>
-<script src="./three.min.js"></script><script>
+<script>
+/* Early boot guard: this must run before Three.js and the game code. */
+(function(){
+  function report(message){
+    window.__vorlexBootError=String(message||'Unknown startup error');
+    function show(){
+      var box=document.getElementById('startupError');
+      if(box){box.textContent='Game could not start: '+window.__vorlexBootError;box.style.display='block';}
+      var play=document.getElementById('play');
+      if(play){play.disabled=false;play.textContent='RETRY WORLD';}
+    }
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',show,{once:true});
+    else show();
+  }
+  window.addEventListener('error',function(e){
+    if(!window.__vorlexBootReady)report((e&&e.message)||'A script failed to load. Check your connection and reload.');
+  },true);
+  window.addEventListener('unhandledrejection',function(e){
+    if(!window.__vorlexBootReady)report(e&&e.reason&&e.reason.message||e&&e.reason||'An unexpected startup task failed.');
+  });
+  window.addEventListener('DOMContentLoaded',function(){
+    if(!window.THREE)report('The 3D engine (three.min.js) did not load. Make sure it is available in the repository root, then reload.');
+  },{once:true});
+})();
+</script>
+<script src="./three.min.js" onerror="window.__vorlexBootError='Could not load three.min.js. Check the file path and GitHub Pages deployment.';var b=document.getElementById('startupError');if(b){b.textContent=window.__vorlexBootError;b.style.display='block'}"></script><script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id),SAVE='vorlexCraftSaveV2',SIZE=40;
 const defs={grass:['🟩',0x65a84c],dirt:['🟫',0x805333],stone:['⬜',0x858b91],wood:['🪵',0x916039],leaves:['🌿',0x397c43],sand:['🟨',0xd9c27a],plank:['🟧',0xb98a53],brick:['🧱',0x9d5548],cobble:['🪨',0x777d84],glass:['🔷',0x9bdce8],snow:['❄️',0xe8f4f7],moss:['🌱',0x4b8b56],coal_ore:['⚫',0x50545a],iron_ore:['⛓️',0xa9a39b],gold_ore:['🟡',0xc5a447],obsidian:['🟪',0x342746],torch:['🔥',0xe7a34b],berry:['🫐',0x9a5ab8],water:['💧',0x329ed0]};
@@ -148,4 +173,5 @@ document.querySelectorAll('.recipe').forEach(btn=>btn.addEventListener('click',(
  const output=recipe==='torch'?'torch':recipe;inv[output]=(inv[output]||0)+4;updateUI();saveWorld();toast('Crafted '+output);
 }));
 })();
+window.__vorlexBootReady=true;
 </script></body></html>
