@@ -130,7 +130,7 @@ function invClose(){$('inventory').style.display='none';paused=false}
 function aim(){ray.setFromCamera(center,camera);let hits=ray.intersectObjects(Object.values(meshes),false);target=null;if(hits.length&&hits[0].distance<6){let h=hits[0],b=h.object.userData.list[h.instanceId];if(b)target={...b,normal:h.face.normal.clone()}}if(targetOutline){targetOutline.visible=!!target;if(target)targetOutline.position.set(target.x,target.y,target.z)}}
 function mine(){if(!active||paused)return;aim();if(!target)return;let b=target;put(b.x,b.y,b.z,null);inv[b.type]=(inv[b.type]||0)+1;build();updateUI()}
 function place(){if(!active||paused)return;aim();if(!target)return;let b=target,n=b.normal,x=b.x+Math.round(n.x),y=b.y+Math.round(n.y),z=b.z+Math.round(n.z),type=slots[selected];if(get(x,y,z)||y>24||y< -3)return;if(Math.abs(x-player.x)<.8&&Math.abs(z-player.z)<.8&&y>=player.y-.45&&y<=player.y+2.28){toast('You cannot place a block inside yourself');return;}if(gameMode!=='creative'&&!inv[type]){toast('No '+type+' blocks');return}put(x,y,z,type);if(gameMode!=='creative')inv[type]--;build();updateUI()}
-function collision(x,y,z){const r=.29,h=1.78;const minX=Math.floor(x-r+.5),maxX=Math.floor(x+r+.5),minZ=Math.floor(z-r+.5),maxZ=Math.floor(z+r+.5),minY=Math.floor(y+.06+.5),maxY=Math.floor(y+h-.04+.5);for(let a=minX;a<=maxX;a++)for(let b=minZ;b<=maxZ;b++)for(let d=minY;d<=maxY;d++)if(get(a,d,b))return true;return false}
+function collision(x,y,z){const r=.29,h=1.78;const minX=Math.floor(x-r+.5),maxX=Math.floor(x+r+.5),minZ=Math.floor(z-r+.5),maxZ=Math.floor(z+r+.5),minY=Math.floor(y+.06+.5),maxY=Math.floor(y+h-.04+.5);for(let a=minX;a<=maxX;a++)for(let b=minZ;b<=maxZ;b++)for(let d=minY;d<=maxY;d++)if(get(a,d,b)&&get(a,d,b).type!=='water')return true;return false}
 function move(dt){
  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
@@ -140,7 +140,7 @@ function move(dt){
  if(keys.KeyA||touchX<-.2){ix-=right.x;iz-=right.z}
  if(keys.KeyD||touchX>.2){ix+=right.x;iz+=right.z}
  const inputLen=Math.hypot(ix,iz);if(inputLen>0){ix/=inputLen;iz/=inputLen}
- const inWater=!![...blocks.values()].find(b=>b.type==='water'&&Math.abs(b.x-player.x)<.7&&Math.abs(b.z-player.z)<.7&&Math.abs(b.y-(player.y+.7))<1.1);
+ let inWater=false;for(let wx=Math.floor(player.x)-1;wx<=Math.ceil(player.x)+1&&!inWater;wx++)for(let wz=Math.floor(player.z)-1;wz<=Math.ceil(player.z)+1&&!inWater;wz++)for(let wy=Math.floor(player.y)-1;wy<=Math.floor(player.y+1.5);wy++){const wb=get(wx,wy,wz);if(wb&&wb.type==='water'){inWater=true;break}}
  const wantsSprint=!!(keys.ShiftLeft||keys.ShiftRight)&&inputLen>0&&!inWater&&stamina>1;
  const maxSpeed=inWater?2.15:(wantsSprint?7.1:4.6);
  const accel=inWater?5.5:18,friction=inWater?2.2:13;
@@ -153,8 +153,8 @@ function move(dt){
  if(!collision(player.x,player.y,player.z+dz))player.z+=dz;else moveVelocity.z=0;
  onGround=collision(player.x,player.y-.12,player.z);
  if(onGround){if(vy< -12){let impact=Math.max(0,Math.abs(vy)-11);hp=Math.max(0,hp-impact*4.2);toast('Hard landing · '+Math.round(impact*4.2)+' health lost');updateUI()}fallPeak=0;if(vy<0)vy=0}
- else {fallPeak=Math.max(fallPeak,player.y);vy-=inWater?5.5:22*dt}
- if(inWater){vy=Math.max(vy,-2.4);if(keys.Space||touchJump){vy=Math.min(4.2,vy+12*dt)}}
+ else {fallPeak=Math.max(fallPeak,player.y);vy-=(inWater?5.5:22)*dt}
+ if(inWater){vy=Math.max(vy,-2.4);if(keys.Space){vy=Math.min(4.2,vy+12*dt)}}
  let remaining=vy*dt,steps=Math.max(1,Math.ceil(Math.abs(remaining)/.07)),step=remaining/steps;
  for(let i=0;i<steps;i++){if(!collision(player.x,player.y+step,player.z))player.y+=step;else{if(step<0)onGround=true;vy=0;break}}
  if(player.y< -12){player.set(0,height(0,0)+.53,0);vy=0;moveVelocity.set(0,0,0);hp=Math.max(1,hp-10);toast('Respawned safely')}
