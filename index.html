@@ -22,6 +22,14 @@ button:active,.tb:active{transform:scale(.94);filter:brightness(1.2)}
 #pause .glass,#inventory .glass{background:linear-gradient(145deg,#102b35f5,#0b1725f5);border-color:#9de9c344;box-shadow:0 25px 80px #0009}
 @media(max-width:700px){#bar{bottom:7px}.slot{width:min(10.5vw,43px);height:42px}#touch{bottom:88px;right:12px}.tb{width:52px;height:52px}}
 
+
+/* Mobile startup reliability + low-end device safety */
+#overlay{z-index:20;pointer-events:auto;touch-action:manipulation}
+#card{position:relative;z-index:21;pointer-events:auto}
+#card button{position:relative;z-index:22;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:disabled{opacity:.65;cursor:wait}
+canvas{touch-action:none}
+
 /* VORLEX 2.0 — unmistakable interface overhaul */
 #overlay{background:radial-gradient(ellipse at 72% 25%,#287b64a8 0%,transparent 38%),linear-gradient(125deg,#06131df5 5%,#102b38eF 52%,#10241cf2 100%)}
 #card{width:min(620px,calc(100% - 30px));padding:clamp(22px,5vw,42px);border-radius:24px;text-align:left;position:relative;overflow:hidden}
@@ -98,7 +106,20 @@ function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Escape'&&active)pause();if(e.code==='KeyE'&&active){$('inventory').style.display==='grid'?invClose():invOpen()}if(e.code==='Space'&&onGround&&!paused){vy=8.2;onGround=false}if(/^Digit[1-8]$/.test(e.code)){selected=+e.code.slice(5)-1;updateUI()}});document.addEventListener('keyup',e=>keys[e.code]=false);
 document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer?.domElement&&!paused){yaw-=e.movementX*.0022;pitch=Math.max(-1.4,Math.min(1.4,pitch-e.movementY*.0022))}});
 document.addEventListener('mousedown',e=>{if(e.button===0)mine();if(e.button===2)place()});document.addEventListener('contextmenu',e=>e.preventDefault());
-$('play').onclick=()=>start(false);$('new').onclick=()=>start(true);$('resume').onclick=()=>{paused=false;$('pause').style.display='none';if(innerWidth>700)renderer.domElement.requestPointerLock?.()};$('save').onclick=saveWorld;$('home').onclick=()=>{saveWorld();paused=true;$('pause').style.display='none';$('overlay').style.display='grid'};$('closeInv').onclick=invClose;$('craft').onclick=()=>{if(inv.wood<1){toast('Mine a log first');return}inv.wood--;inv.plank+=4;updateUI();saveWorld();toast('Crafted 4 planks')};
+
+let startLock=false;
+function launchFromTouch(fresh){
+ if(startLock)return;
+ startLock=true;
+ try{start(fresh)}finally{setTimeout(()=>{startLock=false},700)}
+}
+$('play').addEventListener('click',e=>{e.preventDefault();launchFromTouch(false)});
+$('new').addEventListener('click',e=>{e.preventDefault();launchFromTouch(true)});
+$('play').addEventListener('touchend',e=>{e.preventDefault();launchFromTouch(false)},{passive:false});
+$('new').addEventListener('touchend',e=>{e.preventDefault();launchFromTouch(true)},{passive:false});
+window.addEventListener('error',e=>{const box=$('startupError');if(box&&$('overlay').style.display!=='none'){box.textContent='Game error: '+(e.message||'Unknown startup error');box.style.display='block'}});
+window.addEventListener('unhandledrejection',e=>{const box=$('startupError');if(box&&$('overlay').style.display!=='none'){box.textContent='Game startup error: '+String(e.reason||'Unknown error');box.style.display='block'}});
+$('resume').onclick=()=>{paused=false;$('pause').style.display='none';if(innerWidth>700)renderer.domElement.requestPointerLock?.()};$('save').onclick=saveWorld;$('home').onclick=()=>{saveWorld();paused=true;$('pause').style.display='none';$('overlay').style.display='grid'};$('closeInv').onclick=invClose;$('craft').onclick=()=>{if(inv.wood<1){toast('Mine a log first');return}inv.wood--;inv.plank+=4;updateUI();saveWorld();toast('Crafted 4 planks')};
 window.addEventListener('resize',()=>{if(renderer){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))}});
 let stick=$('stick'),nub=$('nub'),stickOn=false;stick.onpointerdown=e=>{stickOn=true;stick.setPointerCapture(e.pointerId)};stick.onpointermove=e=>{if(!stickOn)return;let r=stick.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/43,y=(e.clientY-r.top-r.height/2)/43,l=Math.hypot(x,y)||1;if(l>1){x/=l;y/=l}touchX=x;touchY=y;nub.style.transform='translate('+x*30+'px,'+y*30+'px)'};stick.onpointerup=()=>{stickOn=false;touchX=touchY=0;nub.style.transform=''};
 $('look').onpointerdown=e=>{lookOn=true;lastX=e.clientX;lastY=e.clientY;$('look').setPointerCapture(e.pointerId)};$('look').onpointermove=e=>{if(!lookOn)return;yaw-=(e.clientX-lastX)*.005;pitch=Math.max(-1.4,Math.min(1.4,pitch-(e.clientY-lastY)*.005));lastX=e.clientX;lastY=e.clientY};$('look').onpointerup=()=>lookOn=false;
